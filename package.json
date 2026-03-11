@@ -1,0 +1,21 @@
+{
+  "name": "stream-remote-control",
+  "private": true,
+  "version": "0.1.0",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "concurrently \"pnpm --filter @src/web dev\" \"pnpm --filter @src/api start:dev\"",
+    "dev:web": "pnpm --filter @src/web dev",
+    "dev:api": "pnpm --filter @src/api start:dev",
+    "dev:agent": "pnpm --filter @src/agent dev",
+    "build": "pnpm -r build",
+    "lint": "pnpm -r lint"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "typescript": "^5.6.3"
+  }
+}

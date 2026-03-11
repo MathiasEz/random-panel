@@ -1,0 +1,104 @@
+apiVersion: 1
+
+groups:
+  - orgId: 1
+    name: stream-remote-alerts
+    folder: Stream Remote
+    interval: 1m
+    rules:
+      - uid: ws-connections-zero
+        title: "No WebSocket Connections"
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 300
+              to: 0
+            datasourceUid: Prometheus
+            model:
+              editorMode: code
+              expr: stream_remote_ws_connections
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: A
+          - refId: C
+            relativeTimeRange:
+              from: 300
+              to: 0
+            datasourceUid: __expr__
+            model:
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator:
+                    params: [0]
+                    type: lt
+                  operator:
+                    type: and
+                  query:
+                    params: [A]
+                  reducer:
+                    type: last
+                  type: query
+              refId: C
+        for: 2m
+        noDataState: NoData
+        execErrState: Error
+        annotations:
+          summary: "No clients connected to realtime gateway"
+        labels:
+          severity: warning
+
+      - uid: command-failure-rate
+        title: "High Command Failure Rate"
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 300
+              to: 0
+            datasourceUid: Prometheus
+            model:
+              editorMode: code
+              expr: sum(rate(stream_remote_commands_total{status="failed"}[5m]))
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: A
+          - refId: B
+            relativeTimeRange:
+              from: 300
+              to: 0
+            datasourceUid: Prometheus
+            model:
+              editorMode: code
+              expr: sum(rate(stream_remote_commands_total[5m]))
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: B
+          - refId: C
+            relativeTimeRange:
+              from: 300
+              to: 0
+            datasourceUid: __expr__
+            model:
+              type: math
+              expression: $A / clamp_min($B, 0.001)
+              refId: C
+              conditions:
+                - evaluator:
+                    params: [0.15]
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params: [C]
+                  reducer:
+                    type: last
+                  type: query
+        for: 3m
+        noDataState: NoData
+        execErrState: Error
+        annotations:
+          summary: "Command failure rate > 15%"
+        labels:
+          severity: critical

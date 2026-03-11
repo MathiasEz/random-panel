@@ -1,0 +1,20 @@
+{
+  "name": "@src/agent",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "ts-node src/main.ts",
+    "build": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@sentry/node": "^8.47.0",
+    "@src/shared-types": "workspace:*",
+    "obs-websocket-js": "^5.0.6",
+    "socket.io-client": "^4.8.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.1",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.6.3"
+  }
+}

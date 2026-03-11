@@ -1,0 +1,11 @@
+apiVersion: 1
+
+contactPoints:
+  - orgId: 1
+    name: stream-remote-webhook
+    receivers:
+      - uid: stream-remote-webhook-uid
+        type: webhook
+        settings:
+          url: http://host.docker.internal:18080/alerts
+          httpMethod: POST

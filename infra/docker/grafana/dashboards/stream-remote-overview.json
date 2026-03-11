@@ -1,0 +1,46 @@
+{
+  "id": null,
+  "uid": "stream-remote-overview",
+  "title": "Stream Remote Overview",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "5s",
+  "time": {
+    "from": "now-15m",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "type": "stat",
+      "title": "WS Connections",
+      "gridPos": { "h": 6, "w": 8, "x": 0, "y": 0 },
+      "targets": [
+        {
+          "expr": "stream_remote_ws_connections"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Commands / sec",
+      "gridPos": { "h": 6, "w": 16, "x": 8, "y": 0 },
+      "targets": [
+        {
+          "expr": "sum(rate(stream_remote_commands_total[1m])) by (status)",
+          "legendFormat": "{{status}}"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Command Outcomes",
+      "gridPos": { "h": 8, "w": 24, "x": 0, "y": 6 },
+      "targets": [
+        {
+          "expr": "sum(increase(stream_remote_commands_total[5m])) by (status, commandType)",
+          "legendFormat": "{{status}} / {{commandType}}"
+        }
+      ]
+    }
+  ]
+}

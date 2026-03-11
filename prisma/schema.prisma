@@ -1,0 +1,191 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  STREAMER
+  OPERATOR
+  ADMIN
+}
+
+enum AgentStatus {
+  ONLINE
+  OFFLINE
+  BUSY
+}
+
+enum PermissionStatus {
+  PENDING
+  ACTIVE
+  REVOKED
+}
+
+enum SessionStatus {
+  REQUESTED
+  APPROVED
+  ACTIVE
+  ENDED
+  DENIED
+}
+
+enum CommandExecutionStatus {
+  QUEUED
+  SENT
+  SUCCESS
+  FAILED
+}
+
+enum StreamStatus {
+  LIVE
+  OFFLINE
+  STARTING
+  ENDING
+}
+
+enum OAuthProvider {
+  GOOGLE
+  TWITCH
+  KICK
+}
+
+model User {
+  id               String               @id @default(cuid())
+  name             String
+  email            String               @unique
+  passwordHash     String
+  role             UserRole
+  createdAt        DateTime             @default(now())
+  lastLoginAt      DateTime?
+  streamerProfiles StreamerProfile[]
+  oauthAccounts    OAuthAccount[]
+  refreshTokens    RefreshToken[]
+  operatorPerms    OperatorPermission[] @relation("OperatorPermissions")
+  grantedPerms     OperatorPermission[] @relation("GrantedPermissions")
+  remoteSessions   RemoteSession[]      @relation("OperatorSessions")
+  auditEvents      AuditEvent[]
+}
+
+model RefreshToken {
+  id           String   @id @default(cuid())
+  userId       String
+  tokenHash    String
+  expiresAt    DateTime
+  revokedAt    DateTime?
+  createdAt    DateTime @default(now())
+  replacedById String?
+  user         User     @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model OAuthAccount {
+  id                String        @id @default(cuid())
+  userId            String
+  provider          OAuthProvider
+  providerAccountId String
+  createdAt         DateTime      @default(now())
+  user              User          @relation(fields: [userId], references: [id])
+
+  @@unique([provider, providerAccountId])
+  @@index([userId])
+}
+
+model StreamerProfile {
+  id                  String               @id @default(cuid())
+  userId              String
+  displayName         String
+  platform            String
+  agentStatus         AgentStatus          @default(OFFLINE)
+  createdAt           DateTime             @default(now())
+  agentBindingToken   String?              @unique
+  user                User                 @relation(fields: [userId], references: [id])
+  operatorPermissions OperatorPermission[]
+  remoteSessions      RemoteSession[]
+  snapshots           StreamStateSnapshot[]
+  auditEvents         AuditEvent[]
+
+  @@unique([userId])
+  @@index([userId])
+}
+
+model OperatorPermission {
+  id             String           @id @default(cuid())
+  streamerId     String
+  operatorUserId String
+  permissions    Json
+  status         PermissionStatus @default(PENDING)
+  grantedBy      String?
+  createdAt      DateTime         @default(now())
+  expiresAt      DateTime?
+  streamer       StreamerProfile  @relation(fields: [streamerId], references: [id])
+  operator       User             @relation("OperatorPermissions", fields: [operatorUserId], references: [id])
+  grantedByUser  User?            @relation("GrantedPermissions", fields: [grantedBy], references: [id])
+
+  @@unique([streamerId, operatorUserId])
+  @@index([operatorUserId])
+}
+
+model RemoteSession {
+  id                String         @id @default(cuid())
+  streamerId         String
+  operatorUserId     String
+  createdAt          DateTime       @default(now())
+  status             SessionStatus @default(REQUESTED)
+  startedAt          DateTime?
+  endedAt            DateTime?
+  sessionToken       String         @unique
+  emergencyStopUsed  Boolean        @default(false)
+  streamer           StreamerProfile @relation(fields: [streamerId], references: [id])
+  operator           User           @relation("OperatorSessions", fields: [operatorUserId], references: [id])
+  commandLogs        CommandLog[]
+
+  @@index([streamerId])
+  @@index([operatorUserId])
+}
+
+model CommandLog {
+  id              String                 @id @default(cuid())
+  sessionId       String
+  commandType     String
+  payload         Json
+  executionStatus CommandExecutionStatus @default(QUEUED)
+  executedAt      DateTime?
+  responseMessage String?
+  session         RemoteSession          @relation(fields: [sessionId], references: [id])
+
+  @@index([sessionId])
+}
+
+model StreamStateSnapshot {
+  id            String         @id @default(cuid())
+  streamerId     String
+  currentScene   String?
+  activeSources  Json?
+  audioLevels    Json?
+  streamStatus   StreamStatus  @default(OFFLINE)
+  capturedAt     DateTime      @default(now())
+  streamer       StreamerProfile @relation(fields: [streamerId], references: [id])
+
+  @@index([streamerId, capturedAt])
+}
+
+model AuditEvent {
+  id               String          @id @default(cuid())
+  actorUserId      String
+  targetStreamerId String?
+  eventType        String
+  metadata         Json?
+  ipAddress        String?
+  createdAt        DateTime        @default(now())
+  actor            User            @relation(fields: [actorUserId], references: [id])
+  targetStreamer   StreamerProfile? @relation(fields: [targetStreamerId], references: [id])
+
+  @@index([actorUserId])
+  @@index([targetStreamerId])
+}
